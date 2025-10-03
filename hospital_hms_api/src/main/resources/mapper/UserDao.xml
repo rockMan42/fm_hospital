@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.hms.dao.UserDao">
+        <select id="userLogin" parameterType="hashmap" resultType="java.lang.Integer">
+            SELECT id
+            FROM fm_hospital.users
+            WHERE username = #{username}
+              AND password = #{password}
+        </select>
+
+    <select id="selectUserPermissions" parameterType="java.lang.Integer" resultType="java.lang.String">
+        SELECT DISTINCT p.permission_name
+        FROM fm_hospital.users u
+        JOIN fm_hospital.role r ON JSON_CONTAINS(u.role,CONVERT(r.id,CHAR))
+        JOIN fm_hospital.permission p ON JSON_CONTAINS(r.permissions,CONVERT(p.id,CHAR))
+        WHERE u.id = #{userId} AND u.status = 1
+    </select>
+
+        <update id="updateUserPassword" parameterType="hashmap">
+            UPDATE users
+            SET `password` = MD5(
+                    CONCAT(
+                            SUBSTRING(MD5(username),1,6),
+                            #{newPassword},
+                            SUBSTRING(MD5(username),LENGTH(MD5(username))-2,3)
+                    )
+                             )
+            WHERE id = #{userId}
+              AND `password` = MD5(
+                    CONCAT(
+                            SUBSTRING(MD5(username),1,6),
+                            #{oldPassword},
+                            SUBSTRING(MD5(username),LENGTH(MD5(username))-2,3)
+                    )
+                               )
+    </update>
+</mapper>

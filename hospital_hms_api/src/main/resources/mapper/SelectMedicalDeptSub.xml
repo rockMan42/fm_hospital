@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.hms.dao.MedicalDeptSubDao">
+
+    <select id="selectMedicalDeptSub" resultType="java.util.Map">
+        SELECT
+            mds.id AS id,
+            mds.name AS subName,
+            md.name AS deptName,
+            COALESCE(t1.doctors, 0) AS doctors,           -- NULL 转 0
+            COALESCE(t2.doctors, 0) AS masterDoctors,     -- NULL 转 0
+            COALESCE(t3.doctors, 0) AS generalDoctors,    -- NULL 转 0
+            mds.location AS location
+        FROM medical_dept_sub mds
+                 JOIN (SELECT mds.id AS id,
+                               COUNT(d.id) as doctors
+                       FROM medical_dept_sub mds
+                                LEFT JOIN medical_dept_sub_doctor sd ON mds.id = sd.dept_sub_id
+                                LEFT JOIN doctor d ON d.id = sd.doctor_id
+                       GROUP BY mds.id) t1 ON mds.id = t1.id
+
+                 LEFT JOIN (SELECT mds.id AS id,
+                                   COUNT(d.id) as doctors
+                            FROM medical_dept_sub mds
+                                     LEFT JOIN medical_dept_sub_doctor sd ON mds.id = sd.dept_sub_id
+                                     LEFT JOIN doctor d ON d.id = sd.doctor_id
+                            WHERE d.job IN ('主任医师','副主任医师')
+                            GROUP BY mds.id) t2 ON mds.id = t2.id
+
+                 LEFT JOIN (SELECT
+                                mds.id AS id,
+                                COUNT(d.id) as doctors
+                            FROM medical_dept_sub mds
+                                     LEFT JOIN medical_dept_sub_doctor sd ON mds.id = sd.dept_sub_id
+                                     LEFT JOIN doctor d ON d.id = sd.doctor_id
+                            WHERE d.job IN ('主治医师','副主治医师')
+                            GROUP BY mds.id) t3 ON mds.id = t3.id
+                 JOIN medical_dept md ON md.id = mds.dept_id
+        <where>
+            <if test="name!=null">
+                AND mds.`name` LIKE CONCAT('%',#{name},'%')
+            </if>
+            <if test="deptId!=null">
+                AND md.id = #{deptId}
+            </if>
+        </where>
+        GROUP BY mds.id
+            LIMIT #{start},#{length}
+    </select>
+
+    <select id="selectMedicalDeptSubCount" resultType="java.lang.Long">
+        SELECT
+            COUNT(1)
+        FROM medical_dept_sub mds
+        JOIN medical_dept md ON md.id = mds.dept_id
+        <where>
+            <if test="name!=null">
+                AND mds.`name` LIKE CONCAT('%',#{name},'%')
+            </if>
+            <if test="deptId!=null">
+                AND md.id = #{deptId}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertMedicalDeptSub">
+        INSERT INTO medical_dept_sub(name, dept_id, location)
+        values (#{name}, #{deptId}, #{location});
+    </insert>
+
+    <select id="selectMedicalDeptSubById" resultType="java.util.Map">
+        SELECT name, dept_id, location FROM medical_dept_sub WHERE id = #{id}
+    </select>
+
+    <update id="updateMedicalDeptSub">
+        UPDATE medical_dept_sub SET name = #{name},dept_id = #{deptId},location = #{location} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteMedicalDeptSub">
+        DELETE FROM medical_dept_sub WHERE id IN
+            <foreach collection="array" open="(" separator="," close=")" item="item">
+                #{item}
+            </foreach>
+    </delete>
+</mapper>

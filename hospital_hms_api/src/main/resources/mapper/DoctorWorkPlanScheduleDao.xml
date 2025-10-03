@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.hms.dao.DoctorWorkPlanScheduleDao">
+
+    <insert id="insertDoctorWorkPlanSchedule">
+        INSERT INTO doctor_work_plan_schedule(work_plan_id,slot,maximum) VALUES(#{workPlanId},#{slot},#{maximum})
+    </insert>
+
+    <select id="selectDoctorWorkPlanScheduleByWorkPlanId" resultType="map">
+        SELECT
+            p.doctor_id AS doctorId,
+            s.id AS scheduleId,
+            s.slot AS slot,
+            s.maximum AS maximum,
+            s.num AS num,
+            DATE_FORMAT(p.`date`,'%Y-%m-%d') AS `date`
+        FROM doctor_work_plan p
+        JOIN doctor_work_plan_schedule s ON p.id = s.work_plan_id
+        WHERE s.work_plan_id = #{workPlanId}
+    </select>
+
+    <select id="selectDoctorScheduleByDeptSubIdAndDate" resultType="java.util.Map">
+        SELECT
+            s.maximum AS maximum,
+            d.name AS doctorName,
+            s.slot AS slot,
+            d.id AS doctorId,
+            p.id AS workPlanId
+        FROM doctor_work_plan_schedule s
+        JOIN doctor_work_plan p ON p.id = s.work_plan_id
+        JOIN doctor d ON d.id = p.doctor_id
+        <where> <!--if配合where使用最好 否则容易报错-->
+            <if test="deptSubId!=null">
+                AND p.dept_sub_id = #{deptSubId}
+            </if>
+            <if test="date!=null">
+                AND p.date = STR_TO_DATE('${date}','%Y-%m-%d')
+            </if>
+        </where>
+        ORDER BY d.id,s.slot
+    </select>
+
+    <select id="selectDoctorScheduleByWorkPlanId" resultType="java.util.Map">
+        SELECT
+            p.doctor_id AS doctorId,
+            s.maximum AS maximum,
+            s.num AS num,
+            s.slot,
+            s.id AS scheduleId
+        FROM doctor_work_plan_schedule s
+                 JOIN doctor_work_plan p ON p.id = s.work_plan_id
+        WHERE s.work_plan_id = #{workPlanId}
+    </select>
+
+    <update id="updateSchedule">
+        UPDATE doctor_work_plan_schedule SET maximum = #{maximum} WHERE work_plan_id = #{workPlanId}
+    </update>
+
+    <select id="selectSumNum" resultType="java.lang.Integer">
+        SELECT
+            SUM(num)
+        FROM doctor_work_plan_schedule
+        WHERE id IN
+            <foreach collection="list" open="(" separator="," close=")" item="item">
+                #{item}
+            </foreach>
+    </select>
+
+
+
+    <delete id="deleteWorkSchedule">
+        DELETE FROM doctor_work_plan_schedule
+        WHERE work_plan_id = #{workPlanId}
+    </delete>
+
+    <!--  删除时段  -->
+    <delete id="deleteWorkPlanSchedule">
+        DELETE FROM doctor_work_plan_schedule
+        WHERE id IN
+        <foreach collection="list" open="(" item="one" separator="," close=")">
+            #{one}
+        </foreach>
+    </delete>
+</mapper>

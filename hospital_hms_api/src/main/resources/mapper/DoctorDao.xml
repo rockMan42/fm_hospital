@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.hms.dao.DoctorDao">
+
+    <select id="selectDoctorByCondition" resultType="java.util.Map">
+        SELECT
+            d.id AS id,  <!--字段一个都不能少 不然会影响其他接口 例如 根据id查询 这块少了id 后端就找不到id进行查询了-->
+            d.`name` AS `name`,
+            d.sex AS sex,
+            d.tel AS tel,
+            d.job AS job,
+            md.`name` AS deptName,
+            mds.`name` AS subName,
+            d.school AS school,
+            d.degree AS degree,
+            d.`status` AS `status`,
+            d.recommended AS recommended
+        FROM doctor d
+                 JOIN medical_dept_sub_doctor sd ON d.id = sd.doctor_id
+                 JOIN medical_dept_sub mds ON sd.dept_sub_id = mds.id
+                 JOIN medical_dept md ON md.id = mds.dept_id
+            WHERE 1=1
+            <if test="name!=null">
+                AND d.`name` LIKE CONCAT('%',#{name},'%')
+            </if>
+            <if test="deptId!=null">
+                AND md.id =#{deptId}
+            </if>
+            <if test="degree!=null">
+                AND d.`degree` = #{degree}
+            </if>
+            <if test="job!=null">
+                AND d.`job` = #{job}
+            </if>
+            <if test="recommended!=null">
+                AND d.recommended = #{recommended}
+            </if>
+            <if test="status!=null">
+                AND d.status = #{status}
+            </if>
+            <if test="order!=null">
+                ORDER BY md.id  ${order}  <!--按照科室的id排序根据前端传来的参数 用${order}相当于替换符不改变传来参数的含义}-->
+            </if>
+            LIMIT #{start},#{length}
+    </select>
+
+    <select id="selectDoctorCountByCondition" resultType="java.lang.Long">
+        SELECT
+            COUNT(1)
+        FROM doctor d
+        JOIN medical_dept_sub_doctor sd ON d.id = sd.doctor_id
+        JOIN medical_dept_sub mds ON sd.dept_sub_id = mds.id
+        JOIN medical_dept md ON md.id = mds.dept_id
+        WHERE 1=1
+        <if test="name!=null">
+            AND d.`name` LIKE CONCAT('%',#{name},'%')
+        </if>
+        <if test="deptId!=null">
+            AND md.id =#{deptId}
+        </if>
+        <if test="degree!=null">
+            AND d.`degree` = #{degree}
+        </if>
+        <if test="job!=null">
+            AND d.`job` = #{job}
+        </if>
+        <if test="recommended!=null">
+            AND d.recommended = #{recommended}
+        </if>
+        <if test="status!=null">
+            AND d.`status` = #{status}
+        </if>
+    </select>
+
+    <select id="selectDoctorById" resultType="java.util.Map">
+        SELECT
+            d.birthday AS birthday,
+            d.address AS address,
+            d.description AS description,
+            d.photo AS photo,
+            d.pid AS pid,
+            d.remark AS remark,
+            d.tag AS tag,
+            d.uuid AS uuid,
+            d.hiredate AS hiredate,
+            d.email AS email
+        FROM doctor d
+        WHERE d.id = #{id}
+    </select>
+
+    <insert id="insertDoctor" useGeneratedKeys="true" keyProperty="id"> <!--执行成功返回主键id-->
+         INSERT INTO doctor(`name`, pid, uuid,
+                           sex,birthday,school,
+                           `degree`, `tel`, address,
+                           email, job, remark,
+                           description, hiredate, tag,
+                           recommended, `status`)
+         VALUES(#{name}, #{pid}, #{uuid},
+         #{sex}, #{birthday},#{school},
+         #{degree}, #{tel},#{address},
+         #{email}, #{job},#{remark},
+         #{description}, #{hiredate},#{tag},
+         #{recommended}, #{status})
+    </insert>
+
+    <update id="updatePhoto">
+        UPDATE doctor SET photo = #{photo} WHERE id = #{id}
+    </update>
+
+    <select id="selectInfoById" resultType="map">
+        SELECT d.id           AS id,
+               d.name         AS name,
+               d.pid          AS pid,
+               d.uuid            ASuuid,
+               d.sex          AS sex,
+               d.birthday     AS birthday,
+               d.school       AS school,
+               d.degree       AS degree,
+               d.tel          AS tel,
+               d.address      AS address,
+               d.email        AS email,
+               d.job          AS job,
+               d.remark       AS remark,
+               d.description  AS description,
+               d.hiredate     AS hiredate,
+               d.tag          AS tag,
+               d.recommended  AS recommended,
+               d.status       AS status,
+               md.name        AS deptName,
+               sd.dept_sub_id AS deptSubId
+        FROM doctor d
+                 JOIN medical_dept_sub_doctor sd ON sd.doctor_id = d.id
+                 JOIN medical_dept_sub ds ON sd.dept_sub_id = ds.id
+                 JOIN medical_dept md ON ds.dept_id = md.id
+        WHERE d.id = #{id};
+    </select>
+
+    <update id="updateDoctor">
+        UPDATE
+            doctor
+        SET `name` = #{name},
+            pid = #{pid},
+            sex = #{sex},
+            birthday = #{birthday},
+            school = #{school},
+            degree = #{degree},
+            tel = #{tel},
+            address = #{address},
+            email = #{email},
+            job = #{job},
+            remark = #{remark},
+            description = #{description},
+            hiredate = #{hiredate},
+            tag = #{tag},
+            recommended = #{recommended},
+            `status` = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteDoctorByIds">
+        UPDATE doctor
+        SET `status` = 4
+        WHERE id IN
+        <foreach collection="array" open="(" separator="," close=")" item="item">
+            #{item}
+        </foreach>
+    </delete>
+
+    <select id="selectDoctorBySubId" resultType="java.util.Map">
+        SELECT
+            d.id AS id,
+            d.`name` AS `name`
+        FROM doctor d
+                 JOIN medical_dept_sub_doctor msd ON d.id = msd.doctor_id
+        WHERE msd.dept_sub_id = #{deptSubId}
+    </select>
+</mapper>
